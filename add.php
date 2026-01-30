@@ -44,7 +44,7 @@ if (isset($_POST['first_name'])) {
         return;
     }
     $profile_id = $pdo->lastInsertId();
-    // Insert positions
+
     // Insert education entries
     $edu_rank = 1;
     for ($i = 1; $i <= 9; $i++) {
@@ -54,21 +54,50 @@ if (isset($_POST['first_name'])) {
         $school = trim($_POST['edu_school' . $i]);
         if (strlen($year) == 0 || strlen($school) == 0)
             continue;
+
         // Lookup institution
-        $stmt = $pdo->prepare("SELECT institution_id FROM Institution WHERE name = :name");
+        $stmt = $pdo->prepare("SELECT institution_id FROM institution WHERE name = :name");
         $stmt->execute(array(':name' => $school));
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row) {
             $institution_id = $row['institution_id'];
         } else {
             // Insert new institution
-            $stmt = $pdo->prepare("INSERT INTO Institution (name) VALUES (:name)");
+            $stmt = $pdo->prepare("INSERT INTO institution (name) VALUES (:name)");
             $stmt->execute(array(':name' => $school));
             $institution_id = $pdo->lastInsertId();
         }
-        // Insert into Education
+
+        // Insert into education
+        $stmt = $pdo->prepare('INSERT INTO education (profile_id, institution_id, sort_order, start_year) VALUES (:pid, :iid, :rank, :year)');
+        $stmt->execute(array(
+            ':pid' => $profile_id,
+            ':iid' => $institution_id,
+            ':rank' => $edu_rank,
+            ':year' => $year
+        ));
+        $edu_rank++;
     }
-    $_SESSION['success'] = "Record added";
+
+    // Insert positions
+    $rank = 1;
+    for ($i = 1; $i <= 9; $i++) {
+        if (!isset($_POST['year' . $i]) || !isset($_POST['desc' . $i]))
+            continue;
+        if (strlen($_POST['year' . $i]) == 0 || strlen($_POST['desc' . $i]) == 0)
+            continue;
+
+        $stmt = $pdo->prepare('INSERT INTO position (profile_id, sort_order, start_year, description) VALUES (:pid, :rank, :year, :desc)');
+        $stmt->execute(array(
+            ':pid' => $profile_id,
+            ':rank' => $rank,
+            ':year' => $_POST['year' . $i],
+            ':desc' => $_POST['desc' . $i]
+        ));
+        $rank++;
+    }
+
+    $_SESSION['success'] = "Profile added successfully.";
     header("Location: index.php");
     return;
 }

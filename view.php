@@ -1,7 +1,8 @@
 <?php
+ob_start();
 require_once "pdo.php";
 require_once "util.php";
-session_start();  // Good to have
+session_start();
 
 if (!isset($_GET['profile_id'])) {
     $_SESSION['error'] = "Missing profile_id";
@@ -12,7 +13,7 @@ if (!isset($_GET['profile_id'])) {
 // Load the profile itself
 $stmt = $pdo->prepare("
     SELECT first_name, last_name, email, headline, summary
-    FROM Profile
+    FROM profile
     WHERE profile_id = :pid
 ");
 $stmt->execute(array(':pid' => $_GET['profile_id']));
@@ -27,7 +28,7 @@ if ($profile === false) {
 // Load positions
 $stmt = $pdo->prepare("
     SELECT year, description
-    FROM Position
+    FROM position
     WHERE profile_id = :pid
     ORDER BY rank
 ");
@@ -36,11 +37,11 @@ $positions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Load education with institution names
 $stmt = $pdo->prepare("
-    SELECT Education.year, Institution.name AS school
-    FROM Education
-    JOIN Institution ON Education.institution_id = Institution.institution_id
-    WHERE Education.profile_id = :pid
-    ORDER BY Education.rank
+    SELECT education.year, institution.name AS school
+    FROM education
+    JOIN institution ON education.institution_id = institution.institution_id
+    WHERE education.profile_id = :pid
+    ORDER BY education.rank
 ");
 $stmt->execute(array(':pid' => $_GET['profile_id']));
 $educations = $stmt->fetchAll(PDO::FETCH_ASSOC);

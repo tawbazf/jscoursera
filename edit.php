@@ -1,4 +1,5 @@
 <?php
+ob_start();
 require_once "pdo.php";
 require_once "util.php";
 checkLogin();
@@ -8,7 +9,7 @@ if (!isset($_GET['profile_id']))
 
 // Load profile
 $stmt = $pdo->prepare(
-    "SELECT * FROM Profile WHERE profile_id = :pid AND user_id = :uid"
+    "SELECT * FROM profile WHERE profile_id = :pid AND user_id = :uid"
 );
 $stmt->execute(array(
     ':pid' => $_GET['profile_id'],
@@ -19,16 +20,16 @@ if (!$profile)
     die("ACCESS DENIED");
 
 // Load positions
-$stmt = $pdo->prepare("SELECT * FROM Position WHERE profile_id = :pid ORDER BY rank");
+$stmt = $pdo->prepare("SELECT * FROM position WHERE profile_id = :pid ORDER BY sort_order");
 $stmt->execute(array(':pid' => $_GET['profile_id']));
 $positions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Load education
 $stmt = $pdo->prepare(
-    "SELECT Education.rank, Education.year, Institution.name AS school 
-     FROM Education JOIN Institution 
-     ON Education.institution_id = Institution.institution_id 
-     WHERE profile_id = :pid ORDER BY Education.rank"
+    "SELECT education.sort_order, education.start_year, institution.name AS school 
+     FROM education JOIN institution 
+     ON education.institution_id = institution.institution_id 
+     WHERE profile_id = :pid ORDER BY education.sort_order"
 );
 $stmt->execute(array(':pid' => $_GET['profile_id']));
 $educations = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -71,7 +72,7 @@ if (isset($_POST['first_name'])) {
 
     // Update profile
     $stmt = $pdo->prepare(
-        "UPDATE Profile SET first_name=:fn,last_name=:ln,email=:em,headline=:he,summary=:su 
+        "UPDATE profile SET first_name=:fn,last_name=:ln,email=:em,headline=:he,summary=:su 
          WHERE profile_id=:pid AND user_id=:uid"
     );
     $stmt->execute(array(
@@ -85,9 +86,9 @@ if (isset($_POST['first_name'])) {
     ));
 
     // Delete old positions & education
-    $stmt = $pdo->prepare("DELETE FROM Position WHERE profile_id = :pid");
+    $stmt = $pdo->prepare("DELETE FROM position WHERE profile_id = :pid");
     $stmt->execute(array(':pid' => $_POST['profile_id']));
-    $stmt = $pdo->prepare("DELETE FROM Education WHERE profile_id = :pid");
+    $stmt = $pdo->prepare("DELETE FROM education WHERE profile_id = :pid");
     $stmt->execute(array(':pid' => $_POST['profile_id']));
 
     // Insert positions
@@ -98,7 +99,7 @@ if (isset($_POST['first_name'])) {
         if (strlen($_POST['year' . $i]) == 0 || strlen($_POST['desc' . $i]) == 0)
             continue;
         $stmt = $pdo->prepare(
-            "INSERT INTO Position (profile_id, rank, year, description)
+            "INSERT INTO position (profile_id, sort_order, start_year, description)
              VALUES (:pid, :rank, :year, :desc)"
         );
         $stmt->execute(array(
@@ -120,19 +121,19 @@ if (isset($_POST['first_name'])) {
         if (strlen($year) == 0 || strlen($school) == 0)
             continue;
 
-        $stmt = $pdo->prepare("SELECT institution_id FROM Institution WHERE name=:name");
+        $stmt = $pdo->prepare("SELECT institution_id FROM institution WHERE name=:name");
         $stmt->execute(array(':name' => $school));
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($row) {
             $institution_id = $row['institution_id'];
         } else {
-            $stmt = $pdo->prepare("INSERT INTO Institution (name) VALUES (:name)");
+            $stmt = $pdo->prepare("INSERT INTO institution (name) VALUES (:name)");
             $stmt->execute(array(':name' => $school));
             $institution_id = $pdo->lastInsertId();
         }
 
         $stmt = $pdo->prepare(
-            "INSERT INTO Education (profile_id, institution_id, rank, year)
+            "INSERT INTO education (profile_id, institution_id, sort_order, start_year)
              VALUES (:pid, :iid, :rank, :year)"
         );
         $stmt->execute(array(
@@ -144,7 +145,7 @@ if (isset($_POST['first_name'])) {
         $edu_rank++;
     }
 
-    $_SESSION['success'] = "Profile updated";
+    $_SESSION['success'] = "Profile updated successfully.";
     header("Location: index.php");
     return;
 }
@@ -207,7 +208,7 @@ if (isset($_POST['first_name'])) {
                             echo ('<div id="education' . $eduCount . '" class="row g-2 mb-2 align-items-end">');
                             echo ('<div class="col-md-3">');
                             echo ('<label class="form-label small">Year</label>');
-                            echo ('<input type="text" name="edu_year' . $eduCount . '" class="form-control form-control-sm" value="' . htmlentities($edu['year']) . '">');
+                            echo ('<input type="text" name="edu_year' . $eduCount . '" class="form-control form-control-sm" value="' . htmlentities($edu['start_year']) . '">');
                             echo ('</div>');
                             echo ('<div class="col-md-8">');
                             echo ('<label class="form-label small">School</label>');
@@ -240,7 +241,7 @@ if (isset($_POST['first_name'])) {
                             echo ('</div>');
                             echo ('<div class="mb-2">');
                             echo ('<label class="form-label small">Year</label>');
-                            echo ('<input type="text" name="year' . $posCount . '" class="form-control form-control-sm" value="' . htmlentities($pos['year']) . '">');
+                            echo ('<input type="text" name="year' . $posCount . '" class="form-control form-control-sm" value="' . htmlentities($pos['start_year']) . '">');
                             echo ('</div>');
                             echo ('<div>');
                             echo ('<label class="form-label small">Description</label>');

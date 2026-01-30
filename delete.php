@@ -1,11 +1,12 @@
 <?php
+ob_start();
 require_once "pdo.php";
 require_once "util.php";
 checkLogin();
 
 if (isset($_POST['delete'])) {
     $stmt = $pdo->prepare(
-        "DELETE FROM Profile
+        "DELETE FROM profile
          WHERE profile_id = :pid AND user_id = :uid"
     );
     $stmt->execute(array(
@@ -13,13 +14,13 @@ if (isset($_POST['delete'])) {
         ':uid' => $_SESSION['user_id']
     ));
 
-    $_SESSION['success'] = "Profile deleted";
+    $_SESSION['success'] = "Profile deleted successfully.";
     header("Location: index.php");
     return;
 }
 
 $stmt = $pdo->prepare(
-    "SELECT first_name, last_name FROM Profile
+    "SELECT first_name, last_name FROM profile
      WHERE profile_id = :pid AND user_id = :uid"
 );
 $stmt->execute(array(

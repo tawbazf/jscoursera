@@ -1,47 +1,60 @@
 <?php
+session_start();
+ob_start();
+
 require_once "pdo.php";
 require_once "util.php";
 
 if (isset($_POST['cancel'])) {
     header("Location: index.php");
-    return;
+    die();
 }
 
 $salt = 'XyZzy12*_';
 
-if ( isset($_POST['name']) && isset($_POST['email']) && isset($_POST['password']) ) {
-    if ( strlen($_POST['name']) < 1 || strlen($_POST['email']) < 1 || strlen($_POST['password']) < 1 ) {
+if (count($_POST) > 0) {
+    if (!isset($_POST['name']) || !isset($_POST['email']) || !isset($_POST['password'])) {
+        $_SESSION['error'] = "Missing form data";
+        header("Location: register.php");
+        die();
+    }
+
+    $name = $_POST['name'];
+    $email = $_POST['email'];
+    $pass = $_POST['password'];
+
+    if (strlen($name) < 1 || strlen($email) < 1 || strlen($pass) < 1) {
         $_SESSION['error'] = "All fields are required";
         header("Location: register.php");
-        return;
+        die();
     }
 
-    if ( strpos($_POST['email'], '@') === false ) {
+    if (strpos($email, '@') === false) {
         $_SESSION['error'] = "Email address must contain @";
         header("Location: register.php");
-        return;
+        die();
     }
 
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE email = :em');
-    $stmt->execute(array(':em' => $_POST['email']));
+    $stmt = $pdo->prepare('SELECT user_id FROM users WHERE email = :em');
+    $stmt->execute(array(':em' => $email));
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
-    if ($row['COUNT(*)'] > 0) {
+    if ($row !== false) {
         $_SESSION['error'] = "Email already registered";
         header("Location: register.php");
-        return;
+        die();
     }
 
-    $hash = hash('md5', $salt.$_POST['password']);
+    $hash = hash('md5', $salt . $pass);
     $stmt = $pdo->prepare('INSERT INTO users (name, email, password) VALUES (:nm, :em, :pw)');
     $stmt->execute(array(
-        ':nm' => $_POST['name'],
-        ':em' => $_POST['email'],
+        ':nm' => $name,
+        ':em' => $email,
         ':pw' => $hash
     ));
 
-    $_SESSION['success'] = "Account created. You can now log in.";
+    $_SESSION['success'] = "Account created for " . htmlentities($name) . ". Please log in.";
     header("Location: login.php");
-    return;
+    die();
 }
 
 ?>
@@ -56,23 +69,24 @@ if ( isset($_POST['name']) && isset($_POST['email']) && isset($_POST['password']
                 <div class="card p-4 mt-5">
                     <h1 class="text-center mb-4">Create Account</h1>
                     <?php flashMessages(); ?>
-                    <form method="POST">
+                    <form method="POST" action="register.php">
                         <div class="mb-3">
                             <label for="name" class="form-label">Full Name</label>
-                            <input type="text" name="name" id="name" class="form-control" placeholder="John Doe">
+                            <input type="text" name="name" id="name" class="form-control" placeholder="John Doe"
+                                required>
                         </div>
                         <div class="mb-3">
                             <label for="email" class="form-label">Email Address</label>
-                            <input type="text" name="email" id="email" class="form-control"
-                                placeholder="email@example.com">
+                            <input type="email" name="email" id="email" class="form-control"
+                                placeholder="email@example.com" required>
                         </div>
                         <div class="mb-3">
                             <label for="password" class="form-label">Password</label>
-                            <input type="password" name="password" id="password" class="form-control">
+                            <input type="password" name="password" id="password" class="form-control" required>
                         </div>
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-primary">Register</button>
-                            <button type="submit" name="cancel" class="btn btn-outline-secondary">Cancel</button>
+                            <a href="index.php" class="btn btn-outline-secondary">Cancel</a>
                         </div>
                     </form>
                     <div class="text-center mt-3">
