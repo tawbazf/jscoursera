@@ -6,59 +6,76 @@ require_once "util.php";
 
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>MLLE ZEHAF TAWBA - Profile Database</title>
-    <link rel="stylesheet" 
-          href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css"
-          integrity="sha384-1q8mTJOASx8j1Au+a5WDVnPi2lkFfwwEAa8hDDdjZlpLegxhjVME1fgjWPGmkzs7"
-          crossorigin="anonymous">
-    <link rel="stylesheet"
-          href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap-theme.min.css"
-          integrity="sha384-fLW2N01lMqjakBkx3l/M9EahuwpSfeNvV63J5ezn3uZzapT0u7EYsXMjQV+0En5r"
-          crossorigin="anonymous">
-    <script src="https://code.jquery.com/jquery-3.2.1.js"
-            integrity="sha256-DZAnKJ/6XZ9si04Hgrsxu/8s717jcIzLy3oi35EouyE="
-            crossorigin="anonymous"></script>
-</head>
+<?php require_once "head.php"; ?>
 <body>
 <div class="container">
-    <h1>Profile Database</h1>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Profile Database</h1>
+        <?php if (isset($_SESSION['name'])) : ?>
+            <div class="user-info">
+                <span class="me-2 text-muted small">Logged in as <?php echo htmlentities($_SESSION['name']); ?></span>
+                <a href="logout.php" class="btn btn-outline-danger btn-sm">Logout</a>
+            </div>
+        <?php endif; ?>
+    </div>
 
-    <?php
-    // Show flash messages
-    flashMessages();
+    <?php flashMessages(); ?>
 
-    if (isset($_SESSION['name'])) {
-        echo "<p>Logged in as " . htmlentities($_SESSION['name']) . "</p>";
-        echo '<p><a href="add.php">Add New Entry</a> | <a href="logout.php">Logout</a></p>';
-    } else {
-        echo '<p><a href="login.php">Please log in</a></p>';
-    }
-
-    // Fetch profiles
-    $stmt = $pdo->query("SELECT profile_id, first_name, last_name, headline FROM profile ORDER BY last_name, first_name");
-
-    echo '<table class="table table-bordered">' . "\n";
-    echo "<tr><th>Name</th><th>Headline</th><th>Action</th></tr>\n";
-
-    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        echo "<tr><td>";
-        echo '<a href="view.php?profile_id=' . $row['profile_id'] . '">';
-        echo htmlentities($row['first_name'] . ' ' . $row['last_name']);
-        echo '</a>';
-        echo "</td><td>";
-        echo htmlentities($row['headline']);
-        echo "</td><td>";
+    <div class="card p-4">
+        <?php
         if (isset($_SESSION['name'])) {
-            echo '<a href="edit.php?profile_id=' . $row['profile_id'] . '">Edit</a> / ';
-            echo '<a href="delete.php?profile_id=' . $row['profile_id'] . '">Delete</a>';
+            echo '<div class="mb-3"><a href="add.php" class="btn btn-success">Add New Entry</a></div>';
+        } else {
+            echo '<div class="alert alert-info d-flex justify-content-between align-items-center">
+                    <span>Please log in to add or edit profiles.</span>
+                    <div>
+                        <a href="login.php" class="btn btn-primary btn-sm me-2">Login</a>
+                        <a href="register.php" class="btn btn-outline-primary btn-sm">Register</a>
+                    </div>
+                  </div>';
         }
-        echo "</td></tr>\n";
-    }
 
-    echo "</table>\n";
-    ?>
+        // Fetch profiles
+        $stmt = $pdo->query("SELECT profile_id, first_name, last_name, headline FROM profile ORDER BY last_name, first_name");
+        $profiles = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if (count($profiles) > 0) {
+            echo '<div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th>Headline</th>
+                                ' . (isset($_SESSION['name']) ? '<th>Action</th>' : '') . '
+                            </tr>
+                        </thead>
+                        <tbody>';
+
+            foreach ($profiles as $row) {
+                echo "<tr><td>";
+                echo '<a href="view.php?profile_id=' . $row['profile_id'] . '" class="text-decoration-none fw-medium">';
+                echo htmlentities($row['first_name'] . ' ' . $row['last_name']);
+                echo '</a>';
+                echo "</td><td>";
+                echo htmlentities($row['headline']);
+                echo "</td>";
+                
+                if (isset($_SESSION['name'])) {
+                    echo "<td>";
+                    echo '<a href="edit.php?profile_id=' . $row['profile_id'] . '" class="btn btn-sm btn-outline-primary me-2">Edit</a>';
+                    echo '<a href="delete.php?profile_id=' . $row['profile_id'] . '" class="btn btn-sm btn-outline-danger">Delete</a>';
+                    echo "</td>";
+                }
+                echo "</tr>\n";
+            }
+            echo '      </tbody>
+                    </table>
+                  </div>';
+        } else {
+            echo '<p class="text-center text-muted py-4">No profiles found.</p>';
+        }
+        ?>
+    </div>
 </div>
 </body>
 </html>
